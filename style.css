@@ -1277,3 +1277,26 @@ body {
   font-size: 0.86rem;
   padding: 10px;
 }
+
+/* Reverse found on another day */
+.array-group.other-day {
+  border: 1px dashed rgba(56, 189, 248, 0.4);
+  background: rgba(8, 47, 73, 0.35);
+}
+
+.other-day-note {
+  text-align: center;
+  font-size: 0.8rem;
+  color: #7dd3fc;
+  line-height: 1.4;
+}
+
+.other-day-note strong {
+  color: #e0f2fe;
+}
+
+.tag-other {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}

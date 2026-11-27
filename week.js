@@ -141,6 +141,28 @@ function findDayMatches(day, num) {
 }
 
 /**
+ * Finds every array on a day OTHER than `day` that contains the reverse of `num`.
+ * Returns [{ group, set, day, array }, ...]
+ */
+function findReverseOnOtherDays(day, num) {
+  const rev = getReverseNumber(num);
+  const matches = [];
+  if (rev === num) return matches;
+
+  Object.entries(bool).forEach(([group, sets]) => {
+    Object.entries(sets).forEach(([setName, days]) => {
+      Object.entries(days).forEach(([otherDay, array]) => {
+        if (otherDay !== day && array.includes(rev)) {
+          matches.push({ group, set: setName, day: otherDay, array });
+        }
+      });
+    });
+  });
+
+  return matches;
+}
+
+/**
  * Renders the result box for one input on the selected day.
  */
 function renderInputResult(day, label, num) {
@@ -149,7 +171,7 @@ function renderInputResult(day, label, num) {
 
   let body;
   if (matches.length === 0) {
-    body = `<div class="week-empty">Not found on ${capitalize(day)} (number or reverse)</div>`;
+    body = `<div class="week-empty">${formatTwoDigits(num)} and its reverse are not on ${capitalize(day)}</div>`;
   } else {
     body = matches
       .map((m) => {
@@ -171,6 +193,31 @@ function renderInputResult(day, label, num) {
             <div class="match-meta">
               <span class="match-source">${m.group} › ${m.set} › ${capitalize(day)}</span>
               ${tags.join("")}
+            </div>
+            <div class="sub-array-row">${balls}</div>
+            <div class="array-text">[${m.array.map(formatTwoDigits).join(", ")}]</div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  // Reverse found on other days (not the selected day)
+  const otherMatches = findReverseOnOtherDays(day, num);
+  if (otherMatches.length > 0) {
+    body += otherMatches
+      .map((m) => {
+        const balls = m.array
+          .map((n) => `<div class="${n === rev ? "ball highlight-rev" : "ball"}">${formatTwoDigits(n)}</div>`)
+          .join("");
+        return `
+          <div class="array-group other-day">
+            <div class="other-day-note">
+              Reverse of ${formatTwoDigits(num)} is ${formatTwoDigits(rev)} — found on
+              <strong>${capitalize(m.day)}</strong>, not on ${capitalize(day)}
+            </div>
+            <div class="match-meta">
+              <span class="match-source">${m.group} › ${m.set} › ${capitalize(m.day)}</span>
+              <span class="match-tag tag-other">Reverse · Other day</span>
             </div>
             <div class="sub-array-row">${balls}</div>
             <div class="array-text">[${m.array.map(formatTwoDigits).join(", ")}]</div>
