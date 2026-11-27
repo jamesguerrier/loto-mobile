@@ -1,0 +1,298 @@
+// ==========================================================
+// Week Page Logic (week.html)
+// This file is independent from script.js — it has its own data and logic.
+// ==========================================================
+
+// Master Data for the Week page
+const bool = {
+  monTue: {
+    firstMT: {
+      monday: [7, 54],
+      tuesday: [55, 10, 70],
+    },
+    secondMT: {
+      monday: [89, 57, 61],
+      tuesday: [16, 75, 96],
+    },
+    thirdMT: {
+      monday: [43, 39, 72],
+      tuesday: [34, 93, 27],
+    },
+  },
+  tueWed: {
+    firstTW: {
+      tuesday: [88, 8, 46],
+      wednesday: [44, 92],
+    },
+    secondTW: {
+      tuesday: [42, 38, 68],
+      wednesday: [24, 83, 86],
+    },
+    thirdTW: {
+      tuesday: [53, 94],
+      wednesday: [49, 35],
+    },
+  },
+  wedThu: {
+    firstWT: {
+      wednesday: [30, 9, 64],
+      thursday: [33, 3, 98],
+    },
+    secondWT: {
+      wednesday: [62, 58, 91],
+      thursday: [26, 1, 85],
+    },
+  },
+  thuFri: {
+    firstTF: {
+      thursday: [31, 28],
+      friday: [13, 80],
+    },
+    secondTF: {
+      thursday: [56, 78],
+      friday: [22, 0, 87],
+    },
+    thirdTF: {
+      thursday: [63, 2, 95],
+      friday: [59, 20, 36],
+    },
+  },
+  friSat: {
+    firstFS: {
+      friday: [79, 47, 51],
+      saturday: [15, 74, 97],
+    },
+    secondFS: {
+      friday: [65, 67, 77],
+      saturday: [76, 19, 11],
+    },
+  },
+  satSun: {
+    firstSS: {
+      saturday: [50, 29, 21],
+      sunday: [12, 5, 82],
+    },
+    secondSS: {
+      saturday: [71, 69, 32],
+      sunday: [23, 17, 90],
+    },
+    thirdSS: {
+      saturday: [66, 60, 99],
+      sunday: [4, 45],
+    },
+  },
+  sunMon: {
+    firstSM: {
+      sunday: [40, 37, 41],
+      monday: [14, 4, 73],
+    },
+    secondSM: {
+      sunday: [52, 48, 81],
+      monday: [25, 18, 84],
+    },
+  },
+};
+
+// Expose globally for browser debugging
+window.bool = bool;
+
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+/**
+ * Formats a number to 2 digits (e.g., 8 -> "08")
+ */
+function formatTwoDigits(n) {
+  return String(n).padStart(2, "0");
+}
+
+/**
+ * Reverse of a two-digit number: 04 -> 40, 35 -> 53, 10 -> 01
+ */
+function getReverseNumber(num) {
+  const revStr = formatTwoDigits(num).split("").reverse().join("");
+  return parseInt(revStr, 10);
+}
+
+function capitalize(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+/**
+ * Finds every array for `day` that contains `num` (direct) or its reverse.
+ * Returns [{ group, set, array, direct: bool, reverse: bool }, ...]
+ */
+function findDayMatches(day, num) {
+  const rev = getReverseNumber(num);
+  const matches = [];
+
+  Object.entries(bool).forEach(([group, sets]) => {
+    Object.entries(sets).forEach(([setName, days]) => {
+      const array = days[day];
+      if (!array) return;
+      const direct = array.includes(num);
+      const reverse = rev !== num && array.includes(rev);
+      if (direct || reverse) {
+        matches.push({ group, set: setName, array, direct, reverse });
+      }
+    });
+  });
+
+  return matches;
+}
+
+/**
+ * Renders the result box for one input on the selected day.
+ */
+function renderInputResult(day, label, num) {
+  const rev = getReverseNumber(num);
+  const matches = findDayMatches(day, num);
+
+  let body;
+  if (matches.length === 0) {
+    body = `<div class="week-empty">Not found on ${capitalize(day)} (number or reverse)</div>`;
+  } else {
+    body = matches
+      .map((m) => {
+        const balls = m.array
+          .map((n) => {
+            let cls = "ball";
+            if (n === num) cls += " highlight";
+            else if (n === rev && rev !== num) cls += " highlight-rev";
+            return `<div class="${cls}">${formatTwoDigits(n)}</div>`;
+          })
+          .join("");
+
+        const tags = [];
+        if (m.direct) tags.push(`<span class="match-tag tag-direct">Direct ${formatTwoDigits(num)}</span>`);
+        if (m.reverse) tags.push(`<span class="match-tag tag-reverse">Reverse ${formatTwoDigits(rev)}</span>`);
+
+        return `
+          <div class="array-group">
+            <div class="match-meta">
+              <span class="match-source">${m.group} › ${m.set} › ${capitalize(day)}</span>
+              ${tags.join("")}
+            </div>
+            <div class="sub-array-row">${balls}</div>
+            <div class="array-text">[${m.array.map(formatTwoDigits).join(", ")}]</div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  return `
+    <div class="result-box">
+      <div class="box-header">
+        <span class="box-input-tag">
+          <span class="box-badge">${label}</span>
+          <span class="box-number">${formatTwoDigits(num)}</span>
+        </span>
+        <span class="box-rev">Reverse: ${formatTwoDigits(rev)}</span>
+      </div>
+      <div class="box-content">${body}</div>
+    </div>`;
+}
+
+/**
+ * Main logic for a selected day.
+ *
+ * @param {string} day     - one of DAYS (e.g. "monday")
+ * @param {Array}  values  - [{ label: "M1", num: 12 }, ...] for every filled input
+ * @returns {string} HTML to render in the results section
+ */
+function runDayLogic(day, values) {
+  if (values.length === 0) {
+    return `<div class="notice-box">Enter at least one 2-digit number, then pick a day.</div>`;
+  }
+
+  const boxes = values.map((v) => renderInputResult(day, v.label, v.num)).join("");
+  return `
+    <h2 class="week-day-title">${capitalize(day)}</h2>
+    <div class="results-grid">${boxes}</div>`;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const inputConfigs = [
+    { id: "m1", label: "M1" },
+    { id: "m2", label: "M2" },
+    { id: "m3", label: "M3" },
+    { id: "s1", label: "S1" },
+    { id: "s2", label: "S2" },
+    { id: "s3", label: "S3" },
+    { id: "j1", label: "J1" },
+    { id: "j2", label: "J2" },
+    { id: "j3", label: "J3" },
+  ];
+
+  const inputs = inputConfigs
+    .map((cfg) => ({ ...cfg, el: document.getElementById(cfg.id) }))
+    .filter((item) => item.el !== null);
+
+  const dayButtons = Array.from(document.querySelectorAll(".day-btn"));
+  const clearBtn = document.getElementById("clearBtn");
+  const resultsContainer = document.getElementById("weekResults");
+
+  let selectedDay = null;
+
+  function blurActive() {
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
+  }
+
+  function getValues() {
+    return inputs
+      .filter((item) => item.el.value.trim() !== "")
+      .map((item) => ({ label: item.label, num: parseInt(item.el.value, 10) }));
+  }
+
+  function selectDay(day) {
+    if (!DAYS.includes(day)) return;
+    selectedDay = day;
+    dayButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.day === day));
+    resultsContainer.innerHTML = runDayLogic(day, getValues());
+  }
+
+  // Input behavior: digits only, auto-advance, backspace navigation
+  inputs.forEach((item, index) => {
+    const input = item.el;
+
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/\D/g, "");
+      if (input.value.length >= 2 && index < inputs.length - 1) {
+        inputs[index + 1].el.focus();
+        inputs[index + 1].el.select();
+      }
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && input.value.length === 0 && index > 0) {
+        inputs[index - 1].el.focus();
+      } else if (e.key === "Enter" && selectedDay) {
+        blurActive();
+        selectDay(selectedDay);
+      }
+    });
+
+    input.addEventListener("focus", () => input.select());
+  });
+
+  // 7 day buttons
+  dayButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      blurActive();
+      selectDay(btn.dataset.day);
+    });
+  });
+
+  // Clear button
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      blurActive();
+      inputs.forEach((item) => (item.el.value = ""));
+      resultsContainer.innerHTML = "";
+      selectedDay = null;
+      dayButtons.forEach((btn) => btn.classList.remove("active"));
+      if (inputs[0]) inputs[0].el.focus();
+    });
+  }
+});
