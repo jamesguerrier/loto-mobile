@@ -1300,3 +1300,23 @@ body {
   border: 1px solid rgba(56, 189, 248, 0.45);
   color: #7dd3fc;
 }
+
+/* Input number found on another day */
+.array-group.other-day-number {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(66, 32, 6, 0.35);
+}
+
+.other-day-number .other-day-note {
+  color: #fcd34d;
+}
+
+.other-day-number .other-day-note strong {
+  color: #fef3c7;
+}
+
+.tag-other-number {
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fcd34d;
+}
