@@ -278,6 +278,57 @@ function runDayLogic(day, values) {
     <div class="results-grid">${boxes}</div>`;
 }
 
+/**
+ * Selected Results: every number from the arrays found on the selected day
+ * (other-day arrays are excluded), de-duplicated, in order of appearance.
+ *
+ * @returns {string} HTML for the Selected Results card
+ */
+function runSelectedResults(day, values) {
+  const inputNums = new Set(values.map((v) => v.num));
+  const inputRevs = new Set(values.map((v) => getReverseNumber(v.num)));
+  const seen = new Set();
+  const numbers = [];
+
+  values.forEach((v) => {
+    findDayMatches(day, v.num).forEach((m) => {
+      m.array.forEach((n) => {
+        if (!seen.has(n)) {
+          seen.add(n);
+          numbers.push(n);
+        }
+      });
+    });
+  });
+
+  const header = `
+    <div class="sr-header">
+      <h3 class="sr-title">Selected Results</h3>
+      <p class="sr-subtitle">All numbers from the ${capitalize(day)} results (${numbers.length})</p>
+    </div>`;
+
+  if (numbers.length === 0) {
+    return `<div class="sr-card">${header}
+      <div class="week-empty">No results on ${capitalize(day)} for these numbers.</div></div>`;
+  }
+
+  const balls = numbers
+    .map((n) => {
+      let cls = "ball";
+      if (inputNums.has(n)) cls += " highlight";
+      else if (inputRevs.has(n)) cls += " highlight-rev";
+      return `<div class="${cls}">${formatTwoDigits(n)}</div>`;
+    })
+    .join("");
+
+  return `
+    <div class="sr-card">
+      ${header}
+      <div class="sub-array-row selected-results-row">${balls}</div>
+      <div class="array-text">${numbers.map(formatTwoDigits).join(", ")}</div>
+    </div>`;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const inputConfigs = [
     { id: "m1", label: "M1" },
@@ -298,8 +349,29 @@ document.addEventListener("DOMContentLoaded", () => {
   const dayButtons = Array.from(document.querySelectorAll(".day-btn"));
   const clearBtn = document.getElementById("clearBtn");
   const resultsContainer = document.getElementById("weekResults");
+  const selectedResultsWrapper = document.getElementById("selectedResultsWrapper");
+  const selectedResultsBtn = document.getElementById("selectedResultsBtn");
+  const selectedResults = document.getElementById("selectedResults");
 
   let selectedDay = null;
+
+  function hideSelectedResults() {
+    if (selectedResults) {
+      selectedResults.innerHTML = "";
+      selectedResults.style.display = "none";
+    }
+  }
+
+  if (selectedResultsBtn) {
+    selectedResultsBtn.addEventListener("click", () => {
+      blurActive();
+      const values = getValues();
+      if (!selectedDay || values.length === 0) return;
+      selectedResults.innerHTML = runSelectedResults(selectedDay, values);
+      selectedResults.style.display = "flex";
+      selectedResults.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
 
   function blurActive() {
     if (document.activeElement && typeof document.activeElement.blur === "function") {
@@ -317,7 +389,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!DAYS.includes(day)) return;
     selectedDay = day;
     dayButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.day === day));
-    resultsContainer.innerHTML = runDayLogic(day, getValues());
+    const values = getValues();
+    resultsContainer.innerHTML = runDayLogic(day, values);
+    hideSelectedResults();
+    if (selectedResultsWrapper) {
+      selectedResultsWrapper.style.display = values.length > 0 ? "flex" : "none";
+    }
   }
 
   // Input behavior: digits only, auto-advance, backspace navigation
@@ -358,6 +435,8 @@ document.addEventListener("DOMContentLoaded", () => {
       blurActive();
       inputs.forEach((item) => (item.el.value = ""));
       resultsContainer.innerHTML = "";
+      hideSelectedResults();
+      if (selectedResultsWrapper) selectedResultsWrapper.style.display = "none";
       selectedDay = null;
       dayButtons.forEach((btn) => btn.classList.remove("active"));
       if (inputs[0]) inputs[0].el.focus();
